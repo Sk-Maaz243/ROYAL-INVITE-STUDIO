@@ -1,0 +1,490 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer or owner profile synced from Google Login.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "InviteOrder": {
+      "title": "InviteOrder",
+      "description": "Customer invitation order with UTR code, payment screenshot reference, background choice, song reference, and owner confirmation state.",
+      "type": "object",
+      "properties": {
+        "receipt": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "customerWhatsapp": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "utrNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40
+        },
+        "screenshotUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "screenshotName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "eventCategory": {
+          "type": "string",
+          "enum": [
+            "wedding-nikah",
+            "wedding-hindu",
+            "muslim-festival",
+            "hindu-festival",
+            "dawat",
+            "baby-born",
+            "house-opening",
+            "blood-donation",
+            "shop-opening",
+            "celebration"
+          ]
+        },
+        "theme": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "eventDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "backgroundMode": {
+          "type": "string",
+          "enum": ["demo", "custom"]
+        },
+        "backgroundUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "musicMode": {
+          "type": "string",
+          "enum": ["demo", "library", "upload", "custom", "off"]
+        },
+        "musicLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "amountInr": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "paid", "rejected"]
+        },
+        "tokenStatus": {
+          "type": "string",
+          "enum": ["pending", "consumed", "revoked"]
+        },
+        "guestUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "editUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "ownerNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "rejectionReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "utrReleased": {
+          "type": "boolean"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "orderStatus": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "invitationStatus": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "receipt",
+        "ownerUid",
+        "ownerEmail",
+        "ownerName",
+        "customerWhatsapp",
+        "utrNumber",
+        "screenshotUrl",
+        "eventCategory",
+        "theme",
+        "title",
+        "eventDate",
+        "backgroundMode",
+        "musicMode",
+        "amountInr",
+        "status",
+        "tokenStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Account inbox notifications delivered to a customer upon order submission, payment confirmation, or rejection.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["order_received", "payment_confirmed", "payment_rejected", "message_from_sk"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "guestUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "editUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "ownerUid",
+        "type",
+        "title",
+        "message",
+        "read",
+        "createdAt"
+      ]
+    },
+    "OrderChatMessage": {
+      "title": "OrderChatMessage",
+      "description": "Real-time order-scoped message between the customer who placed an invitation order and the verified studio owner.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["customer", "owner"]
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "imageName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orderId", "senderUid", "senderRole", "senderName", "text", "createdAt"]
+    },
+    "UserDraft": {
+      "title": "UserDraft",
+      "description": "Persistent automatic invitation draft stored privately per authenticated customer.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inviteJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 45000
+        },
+        "activeStep": {
+          "type": "string",
+          "enum": ["details", "events", "media", "lang", "pay"]
+        },
+        "savedSteps": {
+          "type": "array"
+        },
+        "customerWhatsapp": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "paymentDraftJson": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "clientUpdatedAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "inviteJson", "activeStep", "savedSteps", "customerWhatsapp", "updatedAt"]
+    },
+    "SupportChatThread": {
+      "title": "SupportChatThread",
+      "description": "Direct 1-on-1 support chat thread between a customer and SK (not tied to any specific order).",
+      "type": "object",
+      "properties": {
+        "customerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customerPhotoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "lastMessage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "lastSenderRole": {
+          "type": "string",
+          "enum": ["customer", "owner"]
+        },
+        "unreadForAdmin": {
+          "type": "number"
+        },
+        "unreadForCustomer": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "customerUid",
+        "customerEmail",
+        "customerName",
+        "lastMessage",
+        "lastSenderRole",
+        "unreadForAdmin",
+        "unreadForCustomer",
+        "createdAt",
+        "updatedAt",
+        "lastMessageAt"
+      ]
+    },
+    "SupportChatMessage": {
+      "title": "SupportChatMessage",
+      "description": "Immutable direct support message exchanged between a customer and SK.",
+      "type": "object",
+      "properties": {
+        "customerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["customer", "owner"]
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "imageName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["customerUid", "senderUid", "senderRole", "senderName", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private Google user profile document (strictly readable/writable by owner or verified admin)."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Customer confirmation inbox messages and unlocked share links."
+    },
+    "/users/{userId}/drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/UserDraft" },
+      "description": "Private auto-saved invitation draft documents scoped strictly to the owning user."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/InviteOrder" },
+      "description": "All invitation orders with payment screenshot references, UTR numbers, and owner confirmation state."
+    },
+    "/orders/{orderId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/OrderChatMessage" },
+      "description": "Immutable real-time chat messages between the order's customer and the verified owner."
+    },
+    "/supportChats/{customerUid}": {
+      "schema": { "$ref": "#/entities/SupportChatThread" },
+      "description": "Direct 1-on-1 support chat thread metadata strictly scoped to the customer and verified admin."
+    },
+    "/supportChats/{customerUid}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportChatMessage" },
+      "description": "Immutable real-time support messages between the customer and SK."
+    }
+  }
+}

@@ -1,0 +1,399 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'smaiagent243@gmail.com';
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.email == request.auth.token.email
+        && data.displayName is string && data.displayName.size() <= 120
+        && isValidOptStr(data, 'photoURL', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEventCategory(cat) {
+      return cat in [
+        'wedding-nikah',
+        'wedding-hindu',
+        'muslim-festival',
+        'hindu-festival',
+        'dawat',
+        'baby-born',
+        'house-opening',
+        'blood-donation',
+        'shop-opening',
+        'celebration'
+      ];
+    }
+
+    function isValidInviteOrder(data) {
+      return data.keys().hasAll([
+          'receipt', 'ownerUid', 'ownerEmail', 'ownerName',
+          'customerWhatsapp', 'utrNumber', 'screenshotUrl',
+          'eventCategory', 'theme', 'title', 'eventDate',
+          'backgroundMode', 'musicMode', 'amountInr',
+          'status', 'tokenStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'receipt', 'ownerUid', 'ownerEmail', 'ownerName',
+          'customerWhatsapp', 'utrNumber', 'screenshotUrl', 'screenshotName',
+          'eventCategory', 'theme', 'title', 'eventDate',
+          'backgroundMode', 'backgroundUrl', 'musicMode', 'musicLabel',
+          'amountInr', 'status', 'tokenStatus',
+          'guestUrl', 'editUrl', 'slug', 'ownerNote',
+          'rejectionReason', 'utrReleased', 'paymentStatus', 'orderStatus', 'invitationStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.receipt is string && data.receipt.size() >= 4 && data.receipt.size() <= 64 && data.receipt.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 160
+        && data.ownerName is string && data.ownerName.size() <= 120
+        && data.customerWhatsapp is string && data.customerWhatsapp.size() <= 20
+        && data.utrNumber is string && data.utrNumber.size() >= 6 && data.utrNumber.size() <= 40
+        && data.screenshotUrl is string && data.screenshotUrl.size() >= 1 && data.screenshotUrl.size() <= 300
+        && isValidOptStr(data, 'screenshotName', 140)
+        && data.eventCategory is string && isValidEventCategory(data.eventCategory)
+        && data.theme is string && data.theme.size() >= 2 && data.theme.size() <= 40
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.eventDate is string && data.eventDate.size() <= 20
+        && data.backgroundMode in ['demo', 'custom']
+        && isValidOptStr(data, 'backgroundUrl', 300)
+        && data.musicMode in ['demo', 'library', 'upload', 'custom', 'off']
+        && isValidOptStr(data, 'musicLabel', 120)
+        && data.amountInr is number && data.amountInr >= 1 && data.amountInr <= 100000
+        && data.status in ['pending', 'paid', 'rejected']
+        && data.tokenStatus in ['pending', 'consumed', 'revoked']
+        && isValidOptStr(data, 'guestUrl', 300)
+        && isValidOptStr(data, 'editUrl', 300)
+        && isValidOptStr(data, 'slug', 100)
+        && isValidOptStr(data, 'ownerNote', 300)
+        && isValidOptStr(data, 'rejectionReason', 300)
+        && (!('utrReleased' in data) || data.utrReleased is bool)
+        && isValidOptStr(data, 'paymentStatus', 40)
+        && isValidOptStr(data, 'orderStatus', 40)
+        && isValidOptStr(data, 'invitationStatus', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserDraft(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'inviteJson', 'activeStep', 'savedSteps', 'customerWhatsapp', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'inviteJson', 'activeStep', 'savedSteps', 'customerWhatsapp', 'paymentDraftJson', 'clientUpdatedAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == userId && isValidId(data.ownerUid)
+        && data.inviteJson is string && data.inviteJson.size() >= 2 && data.inviteJson.size() <= 45000
+        && data.activeStep in ['details', 'events', 'media', 'lang', 'pay']
+        && data.savedSteps is list && data.savedSteps.size() <= 5
+        && data.customerWhatsapp is string && data.customerWhatsapp.size() <= 20
+        && isValidOptStr(data, 'paymentDraftJson', 4000)
+        && (!('clientUpdatedAt' in data) || data.clientUpdatedAt is number)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data, userId) {
+      return data.keys().hasAll([
+          'orderId', 'ownerUid', 'type', 'title', 'message', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'ownerUid', 'type', 'title', 'message',
+          'guestUrl', 'editUrl', 'read', 'createdAt'
+        ])
+        && data.orderId is string && isValidId(data.orderId)
+        && data.ownerUid is string && data.ownerUid == userId && isValidId(data.ownerUid)
+        && data.type in ['order_received', 'payment_confirmed', 'payment_rejected', 'message_from_sk']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && isValidOptStr(data, 'guestUrl', 300)
+        && isValidOptStr(data, 'editUrl', 300)
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrderChatMessage(data, orderId) {
+      return data.keys().hasAll(['orderId', 'senderUid', 'senderRole', 'senderName', 'text', 'createdAt'])
+        && data.keys().hasOnly(['orderId', 'senderUid', 'senderRole', 'senderName', 'text', 'imageUrl', 'imageName', 'createdAt'])
+        && data.orderId is string && data.orderId == orderId && isValidId(data.orderId)
+        && data.senderUid is string && data.senderUid == request.auth.uid && isValidId(data.senderUid)
+        && data.senderRole in ['customer', 'owner']
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+        && isValidOptStr(data, 'imageUrl', 300)
+        && isValidOptStr(data, 'imageName', 140)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSupportChatThread(data, customerUid) {
+      return data.keys().hasAll([
+          'customerUid', 'customerEmail', 'customerName', 'lastMessage',
+          'lastSenderRole', 'unreadForAdmin', 'unreadForCustomer',
+          'createdAt', 'updatedAt', 'lastMessageAt'
+        ])
+        && data.keys().hasOnly([
+          'customerUid', 'customerEmail', 'customerName', 'customerPhotoURL',
+          'lastMessage', 'lastSenderRole', 'unreadForAdmin', 'unreadForCustomer',
+          'createdAt', 'updatedAt', 'lastMessageAt'
+        ])
+        && data.customerUid is string && data.customerUid == customerUid && isValidId(data.customerUid)
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && isValidOptStr(data, 'customerPhotoURL', 500)
+        && data.lastMessage is string && data.lastMessage.size() >= 1 && data.lastMessage.size() <= 500
+        && data.lastSenderRole in ['customer', 'owner']
+        && data.unreadForAdmin is int && data.unreadForAdmin >= 0 && data.unreadForAdmin <= 10000
+        && data.unreadForCustomer is int && data.unreadForCustomer >= 0 && data.unreadForCustomer <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.lastMessageAt is timestamp;
+    }
+
+    function isValidSupportChatMessage(data, customerUid) {
+      return data.keys().hasAll(['customerUid', 'senderUid', 'senderRole', 'senderName', 'text', 'createdAt'])
+        && data.keys().hasOnly(['customerUid', 'senderUid', 'senderRole', 'senderName', 'text', 'imageUrl', 'imageName', 'createdAt'])
+        && data.customerUid is string && data.customerUid == customerUid && isValidId(data.customerUid)
+        && data.senderUid is string && data.senderUid == request.auth.uid && isValidId(data.senderUid)
+        && data.senderRole in ['customer', 'owner']
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+        && isValidOptStr(data, 'imageUrl', 300)
+        && isValidOptStr(data, 'imageName', 140)
+        && data.createdAt is timestamp;
+    }
+
+    // Read-only startup connectivity probe
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Private User Profiles (PII strictly owner or verified admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+
+      // Customer Inbox Notifications
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId)
+          && isValidId(notificationId)
+          && isValidNotification(incoming(), userId)
+          && incoming().createdAt == request.time
+          && (
+            isAdmin() || (
+              isOwner(userId)
+              && incoming().type == 'order_received'
+              && incoming().read == false
+              && !('guestUrl' in incoming())
+              && !('editUrl' in incoming())
+            )
+          );
+        allow update: if isValidId(userId)
+          && isValidId(notificationId)
+          && isValidNotification(incoming(), userId)
+          && incoming().orderId == existing().orderId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().type == existing().type
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin() || (
+              isOwner(userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+            )
+          );
+      }
+
+      // Persistent Automatic Invitation Drafts (strictly owner-scoped)
+      match /drafts/{draftId} {
+        allow get, list: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId)
+          && isValidId(draftId)
+          && isOwner(userId)
+          && isValidUserDraft(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(draftId) && isOwner(userId);
+      }
+    }
+
+    // Invitation Orders (strictly customer-scoped read, admin-scoped review & confirmation)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isVerified() && (
+        isAdmin() || existing().ownerUid == request.auth.uid
+      );
+      allow list: if isVerified() && (
+        isAdmin() || resource.data.ownerUid == request.auth.uid
+      );
+      allow create: if isValidId(orderId)
+        && isVerified()
+        && isValidInviteOrder(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().ownerEmail == request.auth.token.email
+        && incoming().status == 'pending'
+        && incoming().tokenStatus == 'pending'
+        && !('guestUrl' in incoming())
+        && !('editUrl' in incoming())
+        && !('slug' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId)
+        && isVerified()
+        && isValidInviteOrder(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().receipt == existing().receipt
+        && incoming().amountInr == existing().amountInr
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'tokenStatus', 'guestUrl', 'editUrl', 'slug', 'ownerNote',
+              'rejectionReason', 'utrReleased', 'paymentStatus', 'orderStatus', 'invitationStatus',
+              'updatedAt'
+            ])
+          )
+        );
+
+      // Order-scoped Customer <-> Owner Real-Time Chat (Master Gate checks parent order ownership)
+      match /messages/{messageId} {
+        allow get: if isValidId(orderId) && isValidId(messageId) && isVerified() && (
+          isAdmin() || (
+            exists(/databases/$(database)/documents/orders/$(orderId)) &&
+            get(/databases/$(database)/documents/orders/$(orderId)).data.ownerUid == request.auth.uid
+          )
+        );
+        allow list: if isValidId(orderId) && isVerified() && (
+          isAdmin() || (
+            exists(/databases/$(database)/documents/orders/$(orderId)) &&
+            get(/databases/$(database)/documents/orders/$(orderId)).data.ownerUid == request.auth.uid
+          )
+        );
+        allow create: if isValidId(orderId)
+          && isValidId(messageId)
+          && isVerified()
+          && isValidOrderChatMessage(incoming(), orderId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && (
+            (isAdmin() && incoming().senderRole == 'owner') ||
+            (
+              get(/databases/$(database)/documents/orders/$(orderId)).data.ownerUid == request.auth.uid &&
+              incoming().senderRole == 'customer'
+            )
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    // Direct 1-on-1 Support Chats between Customer and SK (no order required)
+    match /supportChats/{customerUid} {
+      allow get: if isValidId(customerUid) && (isOwner(customerUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(customerUid)
+        && isValidSupportChatThread(incoming(), customerUid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastMessageAt == request.time
+        && (
+          (
+            isOwner(customerUid)
+            && incoming().customerEmail == request.auth.token.email
+            && incoming().lastSenderRole == 'customer'
+            && incoming().unreadForCustomer == 0
+          ) || isAdmin()
+        );
+      allow update: if isValidId(customerUid)
+        && isValidSupportChatThread(incoming(), customerUid)
+        && incoming().customerUid == existing().customerUid
+        && incoming().customerEmail == existing().customerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isOwner(customerUid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'customerName', 'customerPhotoURL', 'lastMessage', 'lastSenderRole',
+              'unreadForAdmin', 'unreadForCustomer', 'lastMessageAt', 'updatedAt'
+            ])
+            && (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['unreadForCustomer', 'updatedAt'])
+                && incoming().unreadForCustomer == 0
+              ) || (
+                incoming().lastSenderRole == 'customer'
+                && incoming().lastMessageAt == request.time
+                && incoming().unreadForCustomer == 0
+              )
+            )
+          )
+        );
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isValidId(customerUid) && isValidId(messageId) && (isOwner(customerUid) || isAdmin());
+        allow list: if isValidId(customerUid) && (isOwner(customerUid) || isAdmin());
+        allow create: if isValidId(customerUid)
+          && isValidId(messageId)
+          && isVerified()
+          && isValidSupportChatMessage(incoming(), customerUid)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/supportChats/$(customerUid))
+          && (
+            (isAdmin() && incoming().senderRole == 'owner') ||
+            (isOwner(customerUid) && incoming().senderRole == 'customer')
+          );
+        allow update, delete: if false;
+      }
+    }
+  }
+}

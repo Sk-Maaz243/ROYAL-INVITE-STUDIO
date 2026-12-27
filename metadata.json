@@ -1,0 +1,6 @@
+{
+  "name": "Royal Invite Studio",
+  "description": "Royal Invite Studio by SK — Luxury animated digital invitations with 24 Royal & Cultural themes, 10 interactive card designs, music, live order chat, and lifetime shareable links.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
